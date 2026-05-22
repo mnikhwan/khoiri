@@ -16,7 +16,8 @@ import datetime
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(16)
 
-DATABASE = 'database.db'
+
+DATABASE = os.path.join("/tmp", "database.db")
 
 # ================= HELPER FUNCTIONS =================
 def get_db_connection():
@@ -74,8 +75,7 @@ def init_db():
     conn.commit()
     conn.close()
 
-# Initialize database on startup
-init_db()
+
 
 # Database is managed by migrate.py. Run `python migrate.py` to create/upgrade the database.
 
@@ -208,7 +208,7 @@ def tambah():
             flash("Jumlah harus berupa angka.", "danger")
             return redirect("/tambah")
 
-        conn = sqlite3.connect('database.db')
+        conn = sqlite3.connect(DATABASE)
         cursor = conn.cursor()
 
         cursor.execute('''
@@ -226,7 +226,7 @@ def tambah():
 @app.route("/edit/<int:id>", methods=["GET","POST"])
 @login_required
 def edit(id):
-    conn = sqlite3.connect('database.db')
+    conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
     if request.method == "POST":
         tanggal = request.form['tanggal']
@@ -255,7 +255,7 @@ def edit(id):
 @app.route("/delete/<int:id>", methods=["POST"])
 @login_required
 def delete(id):
-    conn = sqlite3.connect('database.db')
+    conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
     cursor.execute('DELETE FROM transaksi WHERE id=?', (id,))
     conn.commit()
@@ -265,7 +265,7 @@ def delete(id):
 
 # ================= AMBIL DATA =================
 def get_data(filters=None):
-    conn = sqlite3.connect('database.db')
+    conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     query = "SELECT * FROM transaksi"
@@ -462,8 +462,11 @@ def export():
 #     app.run(debug=True, use_reloader=False)
 
 if __name__ == "__main__":
+    # Initialize database on startup
+init_db()
     app.run(
         host="0.0.0.0",
         port=5000,
         debug=True
     )
+    
